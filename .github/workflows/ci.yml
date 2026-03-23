@@ -1,0 +1,44 @@
+name: CI — Azure Cloud Infrastructure Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Infrastructure Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run infrastructure tests
+        run: pytest tests/ -v
+
+  terraform-validate:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.7.0"
+
+      - name: Validate AKS module
+        working-directory: terraform/modules/aks
+        run: terraform init -backend=false && terraform validate
+
+      - name: Validate Networking module
+        working-directory: terraform/modules/networking
+        run: terraform init -backend=false && terraform validate
